@@ -1,0 +1,15 @@
+# Baseline Profile — tells Android which code to compile ahead of time (AOT) at install,
+# so the first launch and first scrolls are smooth instead of waiting for the JIT.
+#
+# Format (one rule per line):
+#   H = hot (called often)  S = used at startup  P = used after startup
+#   L<class>;               = load/initialise this class early
+#   ** wildcard             = anything, including package separators
+#
+# Compose and other AndroidX libraries ship their own profiles; this file only adds
+# the app's own code. The app is small, so we simply include all of it. A precisely
+# recorded profile (Macrobenchmark on a real device) could be added later.
+# R8 automatically rewrites these names to match the shrunk/obfuscated release code.
+
+HSPLapp/wifiscope/**;->**(**)**
+Lapp/wifiscope/**;

@@ -1,0 +1,28 @@
+# Continuous Integration: on every push / pull request, GitHub builds the app on a
+# fresh Linux machine and runs the checks. A red ❌ on a commit means something broke.
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7          # get the code
+      - uses: actions/setup-java@v6        # AGP 9 needs JDK 17+
+        with:
+          distribution: temurin
+          java-version: 21
+      - uses: gradle/actions/setup-gradle@v6  # caches Gradle downloads between runs
+
+      - name: Unit tests, lint and debug build
+        run: ./gradlew testDebugUnitTest lintDebug assembleDebug
+
+      - name: Upload debug APK
+        uses: actions/upload-artifact@v7
+        with:
+          name: WiFiScope-debug
+          path: app/build/outputs/apk/debug/*.apk
