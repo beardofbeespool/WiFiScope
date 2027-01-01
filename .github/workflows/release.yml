@@ -62,7 +62,7 @@ jobs:
           WIFISCOPE_KEYSTORE_PASSWORD: ${{ secrets.KEYSTORE_PASSWORD }}
           WIFISCOPE_KEY_ALIAS: ${{ secrets.KEY_ALIAS }}
           WIFISCOPE_KEY_PASSWORD: ${{ secrets.KEY_PASSWORD }}
-        run: ./gradlew testReleaseUnitTest assembleRelease
+        run: ./gradlew testDebugUnitTest assembleRelease   # AGP only creates unit tests for debug
 
       - name: Publish GitHub Release
         env:
