@@ -106,9 +106,10 @@ Releases are built and signed by GitHub Actions (`.github/workflows/release.yml`
    The signing key is **never** committed to the repo. Back it up: without it you can't
    publish updates.
 2. Bump `appVersionName` and `appVersionCode` in `app/build.gradle.kts` and commit.
-3. Tag and push: `git tag v1.0.1 && git push origin v1.0.1`.
-4. The workflow checks that the tag matches `appVersionName`, builds the signed APK, and
-   publishes it on the Releases page.
+3. Start the release: **Actions → Release → Run workflow**. (Or push a tag yourself:
+   `git tag v1.0.1 && git push origin v1.0.1`.)
+4. The workflow takes the version from `appVersionName`, builds and signs the APK, creates
+   the `v1.0.1` tag and publishes the APK on the Releases page.
 
 To sign locally instead, set `WIFISCOPE_KEYSTORE_PATH`, `WIFISCOPE_KEYSTORE_PASSWORD`,
 `WIFISCOPE_KEY_ALIAS` and `WIFISCOPE_KEY_PASSWORD` before running `assembleRelease`.

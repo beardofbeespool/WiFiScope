@@ -1,5 +1,8 @@
-# Release: push a tag like v1.0.0 and GitHub builds a SIGNED release APK and publishes
-# it on the repo's Releases page.
+# Release: builds a SIGNED release APK and publishes it on the repo's Releases page.
+# Two ways to start it:
+#   1. Actions tab → "Release" → "Run workflow" button. The version comes from
+#      appVersionName in app/build.gradle.kts, and the matching v-tag is created for you.
+#   2. Push a tag yourself, e.g. `git tag v1.0.1 && git push origin v1.0.1`.
 #
 # Needs four repository secrets (Settings → Secrets and variables → Actions):
 #   KEYSTORE_BASE64     the .jks keystore file, base64-encoded
@@ -11,6 +14,7 @@ name: Release
 on:
   push:
     tags: ['v*']
+  workflow_dispatch:   # adds the "Run workflow" button
 
 permissions:
   contents: write   # allows creating the GitHub Release
@@ -26,13 +30,21 @@ jobs:
           java-version: 21
       - uses: gradle/actions/setup-gradle@v6
 
-      - name: Check the tag matches the app version
+      - name: Work out the release tag
         run: |
           APP_VERSION=$(grep -oP 'val appVersionName = "\K[^"]+' app/build.gradle.kts)
-          if [ "v$APP_VERSION" != "$GITHUB_REF_NAME" ]; then
+          TAG="v$APP_VERSION"
+          if [ "$GITHUB_REF_TYPE" = "tag" ] && [ "$GITHUB_REF_NAME" != "$TAG" ]; then
             echo "::error::Tag $GITHUB_REF_NAME does not match appVersionName $APP_VERSION in app/build.gradle.kts"
             exit 1
           fi
+          if [ "$GITHUB_REF_TYPE" != "tag" ] && gh release view "$TAG" >/dev/null 2>&1; then
+            echo "::error::Release $TAG already exists. Bump appVersionName (and appVersionCode) first."
+            exit 1
+          fi
+          echo "TAG=$TAG" >> "$GITHUB_ENV"   # makes $TAG available to later steps
+        env:
+          GH_TOKEN: ${{ github.token }}
 
       - name: Restore signing key from secrets
         env:
@@ -56,5 +68,6 @@ jobs:
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
-          gh release create "$GITHUB_REF_NAME" app/build/outputs/apk/release/WiFiScope-*-release.apk \
-            --title "WiFi Scope $GITHUB_REF_NAME" --generate-notes
+          # --target: if the tag doesn't exist yet (button start), create it on this commit.
+          gh release create "$TAG" app/build/outputs/apk/release/WiFiScope-*-release.apk \
+            --target "$GITHUB_SHA" --title "WiFi Scope $TAG" --generate-notes
